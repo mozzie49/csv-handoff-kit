@@ -36,3 +36,14 @@ test('very small valid decimals use compact numeric XML, no source-spelling guar
  const xml=sheet(convertCsv(bytes('ID,Amount\nx,'+tiny),',',[1]));
  assert.match(xml,/<c r="B2" t="n" s="2"><v>1\.00000000000000e-130<\/v>/);
 });
+
+test('semicolon is a field separator, not a numeric locale',()=>{
+ const input=bytes('Ref;Amount\nR1;1.000\nR2;25.000');
+ const text=sheet(convertCsv(input,';',[]));
+ assert.match(text,/<c r="B2" t="inlineStr" s="1"><is><t xml:space="preserve">1\.000<\/t>/);
+ assert.match(text,/<c r="B3" t="inlineStr" s="1"><is><t xml:space="preserve">25\.000<\/t>/);
+ const numeric=sheet(convertCsv(input,';',[1]));
+ assert.match(numeric,/<c r="B2" t="n" s="2"><v>1<\/v>/);
+ assert.match(numeric,/<c r="B3" t="n" s="2"><v>25<\/v>/);
+ assert.throws(()=>convertCsv(bytes('Ref;Amount\nR1;1.234,56'),';',[1]),/Row 2, column B/);
+});
