@@ -10,7 +10,7 @@ Use the bundled Python 3.10+ CLI. It needs no installed packages, account, netwo
 ## Prepare a handoff
 
 1. Use the user's original UTF-8 CSV, before opening it in a spreadsheet app. Determine its explicit delimiter and quote convention; do not sniff or guess. The standard quote character is `"`, doubled inside quoted fields. For another quote convention pass `--quotechar`.
-2. Default every column to exact text. Add `--number 'Exact header name'` only for numeric columns explicitly selected by the user. Repeat for additional columns. A label such as `Amount` alone is not consent to convert it. Never select IDs as numbers based on their appearance.
+2. Default every column to exact text. Add `--number 'Exact header name'` only for numeric columns explicitly selected by the user. Repeat for additional columns. A label such as `Amount` alone is not consent to convert it. Never select IDs as numbers based on their appearance. Confirm that the source convention uses a dot as a decimal point for each selected column. A semicolon delimiter does not determine the number locale: `1.000` can mean one thousand in some sources but this tool parses it as one if selected as numeric. When the convention is unknown or different, keep the original column as text; do not silently normalize it.
 3. Run into a fresh, local output directory:
 
    `python /path/to/csv-handoff-kit/scripts/csv_handoff.py pack original.csv --delimiter ',' --output-dir handoff`
@@ -37,4 +37,4 @@ See [README.md](README.md) for limits, a runnable fictional example, numeric rul
 
 ## 中文要点
 
-默认全部文本、按原行序比较。只有用户明确指定时才加入 `--number` 或 `--key`；键必须是文本，可重复 `--key` 组成复合键。保留可信原约定，不能为了通过核对而修改它。空键、重复键和非文本 XLSX 键中止检查，不跳过、不归一化、不猜测身份。键变更按删除加新增报告；行位置变化与内容变化分开，纯排序仍退出 1。唯一键不等于稳定身份；源数据已变化或身份存疑时，停止批准合并，另行核实可信来源。文件核对不能证明接收系统的导入映射、更新规则或副作用。真实数据及键可能敏感，分享前仍需相应授权。
+默认全部文本、按原行序比较。只有用户明确指定时才加入 `--number` 或 `--key`；选数值列前还须确认源字段以点作小数点（分号字段分隔符并不表明数字格式，`1.000` 在本工具内按数值 1 处理，而不是 1000）。含义不明或约定不同则保留文本，不自动转换；键必须是文本，可重复 `--key` 组成复合键。保留可信原约定，不能为了通过核对而修改它。空键、重复键和非文本 XLSX 键中止检查，不跳过、不归一化、不猜测身份。键变更按删除加新增报告；行位置变化与内容变化分开，纯排序仍退出 1。唯一键不等于稳定身份；源数据已变化或身份存疑时，停止批准合并，另行核实可信来源。文件核对不能证明接收系统的导入映射、更新规则或副作用。真实数据及键可能敏感，分享前仍需相应授权。
