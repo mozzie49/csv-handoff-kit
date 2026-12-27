@@ -8,11 +8,11 @@ Python 3.10+ · standard library only · MIT · no account, network calls, telem
 
 ![Illustrated handoff preview, not a screenshot of Excel](docs/preview.svg)
 
-## Browser-only all-text trial
+## Browser-only conversion (text by default)
 
 [Open the browser demo](https://mozzie49.github.io/csv-handoff-kit/) and click **Try a fictional sample** to download an all-text XLSX. No Python, clone, or account is needed. You can also choose a UTF-8 CSV; selected file bytes stay in your browser.
 
-This focused trial does not create contracts or risk receipts, select numeric columns, or compare returned files. See the [supported subset, limits, and validation](browser/README.md). The Python workflow below is unchanged.
+For calculation-ready amounts, click **Choose numeric columns** and select only the columns intended to be numbers. All other columns remain text; selected decimals are fully validated, and numeric formatting such as trailing zeros is not retained. This focused trial does not create contracts or risk receipts or compare returned files. See the [supported subset, limits, and validation](browser/README.md). The Python workflow below is unchanged.
 
 ## Try the fictional example
 
