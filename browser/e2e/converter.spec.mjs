@@ -121,6 +121,7 @@ test('explicit numeric selection, reject beyond preview, reset with source and s
  await upload(page,'mixed.csv','ID,Amount,Note\n0072,12.50,=1+1\n12345678901234567890,-2.25,NA\n0001,,x');
  await page.locator('#inspect').click();
  await expect(page.locator('#numeric-fields')).toBeVisible();
+ await expect(page.locator('#numeric-fields')).toContainText('1.000 becomes 1, not 1000');
  await expect(page.locator('#numeric-options input:checked')).toHaveCount(0);
  await page.getByLabel('Column 2: Amount').check();
  await page.locator('#convert').click();await expect(page.locator('#summary')).toContainText('1 explicitly numeric');
