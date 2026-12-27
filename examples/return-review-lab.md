@@ -6,6 +6,8 @@ A five-minute, fictional return-review exercise for an analyst, colleague, or ag
 
 This is synthetic data, not customer or billing information. No receiving application's native import is tested here.
 
+Optional walkthrough: [Same Total, Wrong Data (4-minute video)](https://www.youtube.com/watch?v=FMvLtgk2ETw), an original narrated replay of the same invented records and checks. The exercise and commands below work independently of the video.
+
 ## 1. Save these five CSV files in a fresh directory
 
 ### `source.csv`: Original
