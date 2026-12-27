@@ -25,7 +25,7 @@ python scripts/csv_handoff.py verify handoff/handoff.xlsx \
   --contract handoff/contract.json --output-dir check
 ```
 
-Use another quote convention with `--quotechar`; quotes inside a quoted field are doubled. Delimiters are never inferred. Omit `--number Amount` to keep **every** column as text. Repeat `--number 'Exact header name'` to explicitly select more numeric columns. No column names are guessed. A short sample of rows is not a safe way to decide that a column is numeric: a padded identifier, leading `+`, or meaningful literal `NA` can appear later. Choose numeric columns from the business meaning of the full field, not its apparent pattern.
+Use another quote convention with `--quotechar`; quotes inside a quoted field are doubled. Delimiters are never inferred. Omit `--number Amount` to keep **every** column as text. Repeat `--number 'Exact header name'` to explicitly select more numeric columns. No column names are guessed. A short sample of rows is not a safe way to decide that a column is numeric: a padded identifier, leading `+`, or meaningful literal `NA` can appear later. Choose numeric columns from the business meaning of the full field, not its apparent pattern, and confirm that a dot is the decimal point in the source convention.
 
 The example has Chinese names, `00123`, a 20-digit ID, `1E10`, `SEPT2`, literal `=1+1`, and numeric Amount values. All examples are invented; they are not real customer or billing records.
 
@@ -90,6 +90,8 @@ Keep the original trusted contract. This is not fuzzy reconciliation, a database
 
 Only plain decimal syntax is accepted: `12.50`, `-3.75`, `0`. Empty values are allowed. No currency symbols, grouping, percentages, exponents, surrounding whitespace, leading `+`, ambiguous leading zeros, or negative zero. Reject values with more than 15 significant digits (including trailing zeros after the first nonzero), values outside the supported finite range, or failure to round-trip at 15 decimal digits. Numeric source spelling and trailing zeros are not preserved as workbook formatting.
 
+**The field separator is not a number locale.** In a semicolon-delimited file, `1.000` may mean either one or one thousand according to the source. This tool always parses it as **1** if the column is explicitly selected as numeric; `1.234,56` is rejected. Do not select a numeric column unless its source meaning is confirmed to follow the dot-decimal contract. If it is ambiguous or uses a different convention, keep exact text; any normalization should be a separate, explicitly authorized and verified step using the source's documented convention.
+
 This is a conservative decimal round-trip rule, not arbitrary-precision spreadsheet arithmetic. Decimal fractions can still have binary floating-point approximations inside spreadsheet applications. Use text for values requiring exact digit strings or greater precision. The CLI refuses risky coercions; it never claims to repair digits already lost upstream.
 
 ## Scope and limits
@@ -149,7 +151,7 @@ Without openpyxl, the three independent-reader tests are visibly skipped; the st
 - 约定、风险报告和差异文件含原始数据，真实业务使用时应按敏感文件保管。本工具不自动上传，也不收集遥测
 - 支持明确分隔符的 UTF-8 CSV，最多 10 MiB、10,000 行、256 列、250,000 个单元格；完整边界见英文说明
 - 生成的 XLSX 使用明确的字符串类型。直接把 CSV 再次交给表格软件打开，仍可能发生类型或公式推断
-- 不要用前几行的外观判断整列是数字：后续可能出现前导零、`+` 或有实际含义的字面 `NA`。应根据字段业务含义明确指定数值列
+- 不要用前几行的外观判断整列是数字：后续可能出现前导零、`+` 或有实际含义的字面 `NA`。应根据字段业务含义明确指定数值列，并确认原字段以点作小数点。分号分隔文件中的 `1.000` 若被明确选作数值，会转换成 1，而不是 1000；格式不明或采用其他地区约定时保留原文本
 - 已验证 OOXML、独立读取器和一次 LibreOfficeDev 26.8.0.0.alpha0 回存；另一个例子中的回车变换被正确报告。v0.2.0 的转义外观键能正确导入，但该开发版 XLSX 回存会改变部分字面文本；验证器正确阻止由此产生的重复键。Microsoft Excel 和稳定版 LibreOffice 尚未测试
 
 ### 可选：排序后按精确键匹配
