@@ -84,6 +84,8 @@ The sorted-only example exits **1** because row positions changed, but reports `
 
 Keep the original trusted contract. This is not fuzzy reconciliation, a database merge, or proof of record identity. Use an independently trusted, stable row identity when the business identifier itself may be edited or corrupted. If there is no such key, or the source has changed since the export, do not approve a merge from this report alone: retain the original handoff baseline, then resolve identity ambiguity or concurrent source changes separately. A returned XLSX is not evidence that a native target application's CSV import will preserve the same values. Details and report fields: [keyed matching contract](docs/keyed-matching.md).
 
+[Try the five-case return-review lab](examples/return-review-lab.md): compare actual observations against a fictional work order when row totals, sorted positions, or exit codes can mislead.
+
 ## Numeric contract
 
 Only plain decimal syntax is accepted: `12.50`, `-3.75`, `0`. Empty values are allowed. No currency symbols, grouping, percentages, exponents, surrounding whitespace, leading `+`, ambiguous leading zeros, or negative zero. Reject values with more than 15 significant digits (including trailing zeros after the first nonzero), values outside the supported finite range, or failure to round-trip at 15 decimal digits. Numeric source spelling and trailing zeros are not preserved as workbook formatting.
