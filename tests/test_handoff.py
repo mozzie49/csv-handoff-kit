@@ -77,6 +77,29 @@ class HandoffTests(unittest.TestCase):
         self.assertTrue(all(c['type'] == 'text' for row in actual for c in row))
         self.assertEqual(actual[1][-1]['value'], '12.50')
 
+    def test_semicolon_does_not_select_number_locale(self):
+        # The separator identifies fields, never the business meaning of a dot.
+        source = self.root / "locale.csv"
+        source.write_bytes(csv_bytes([["Ref", "Amount"], ["R1", "1.000"],
+                                      ["R2", "25.000"]], delimiter=";"))
+        text_out = self.root / "locale-text"
+        h.pack(source, text_out, ";")
+        actual = h.read_xlsx((text_out / "handoff.xlsx").read_bytes())
+        self.assertEqual([(row[1]["type"], row[1]["value"]) for row in actual[1:]],
+                         [("text", "1.000"), ("text", "25.000")])
+        # When a caller explicitly chooses an amount column, the fixed
+        # dot-decimal contract deliberately reads these as 1 and 25, not thousands.
+        decimal_out = self.root / "locale-explicit"
+        h.pack(source, decimal_out, ";", numbers=["Amount"])
+        actual = h.read_xlsx((decimal_out / "handoff.xlsx").read_bytes())
+        self.assertEqual([(row[1]["type"], h.Decimal(row[1]["value"])) for row in actual[1:]],
+                         [("number", h.Decimal(1)), ("number", h.Decimal(25))])
+        mixed = self.root / "locale-grouped.csv"
+        mixed.write_bytes(csv_bytes([["Ref", "Amount"], ["R1", "1.234,56"]],
+                                     delimiter=";"))
+        with self.assertRaises(h.HandoffError):
+            h.pack(mixed, self.root / "locale-rejected", ";", numbers=["Amount"])
+
     def test_independent_xml_and_numeric_types(self):
         with zipfile.ZipFile(io.BytesIO(self.xlsx)) as z:
             sheet = ET.fromstring(z.read('xl/worksheets/sheet1.xml'))
