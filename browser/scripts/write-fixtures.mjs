@@ -23,3 +23,9 @@ for(const [name,csv,rows] of [['fictional-sample',sampleCsv,sampleRows],['edge-v
  await writeFile(`.fixtures/${name}.json`,JSON.stringify(rows));
 }
 console.log('Wrote two synthetic fixtures for independent readback.');
+const tiny='0.'+'0'.repeat(129)+'1';
+const mixedCsv='ID,Amount,Note\n0072,12.50,=1+1\n12345678901234567890,-2.25,NA\n0001,,x\n0002,'+tiny+',literal';
+const mixedBytes=new TextEncoder().encode(mixedCsv);
+await writeFile('.fixtures/explicit-numeric.csv',mixedBytes);
+await writeFile('.fixtures/explicit-numeric.xlsx',convertCsv(mixedBytes,',',[1]).output);
+console.log('Wrote mixed explicit-numeric synthetic fixture.');

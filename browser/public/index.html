@@ -15,18 +15,21 @@
 <section class="intro">
 <p class="eyebrow">KEEP IDENTIFIERS AS WRITTEN</p>
 <h1>CSV in. Text cells out.</h1>
-<p class="lead">Keep <strong>00123</strong>, <strong>76E9</strong>, long IDs, and বাংলা intact in an XLSX. Every column stays text, including numbers, dates, and formula-looking values.</p>
+<p class="lead">Keep <strong>00123</strong>, <strong>76E9</strong>, long IDs, and বাংলা intact in an XLSX. By default every column stays text, including numbers, dates, and formula-looking values. Optionally select only the columns you want to calculate with.</p>
 <p class="privacy">No Python. No account. No file upload. Conversion happens in this tab.</p>
 </section>
 <section class="converter" aria-labelledby="convert-heading">
-<h2 id="convert-heading">Make an all-text XLSX</h2>
+<h2 id="convert-heading">Make an XLSX (text by default)</h2>
 <div class="controls">
 <label class="file-label" for="file">1. Choose a UTF-8 CSV<input id="file" type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values"></label>
 <label for="delimiter">2. Confirm the separator<select id="delimiter"><option value=",">Comma (,)</option><option value=";">Semicolon (;)</option><option value="&#9;">Tab</option><option value="|">Pipe (|)</option></select></label>
 </div>
 <p id="filename" class="muted">No file chosen</p>
 <p class="small">Double quotes surround quoted fields; double a quote inside a field. The first row must contain unique, nonempty headers. Separators are never guessed.</p>
-<div class="actions"><button id="convert" class="primary" disabled>Convert to all-text XLSX</button><button id="sample">Try a fictional sample</button><button id="cancel" hidden>Cancel</button><button id="clear" class="quiet">Clear</button></div>
+<fieldset id="numeric-fields" hidden><legend>Optional: choose numeric columns</legend>
+<p class="small">Unchecked columns stay literal text. Selected nonempty values must be plain decimals with no ambiguous leading zeros, exponent, plus sign, negative zero or more than 15 significant digits (including trailing decimal zeros). Empty cells stay empty text, not zero. Numeric values lose textual formatting such as trailing zeros. Headers are numbered and names may be shortened.</p>
+<div id="numeric-options"></div></fieldset>
+<div class="actions"><button id="convert" class="primary" disabled>Convert to all-text XLSX</button><button id="inspect" disabled>Choose numeric columns</button><button id="sample">Try a fictional sample</button><button id="cancel" hidden>Cancel</button><button id="clear" class="quiet">Clear</button></div>
 <p id="status" role="status" aria-live="polite">Choose a UTF-8 CSV, or try the fictional sample.</p>
 </section>
 <section id="result" class="result" aria-labelledby="result-heading" hidden>
@@ -35,7 +38,7 @@
 <div id="preview" class="preview" tabindex="0" aria-label="Shortened data preview"></div><p id="preview-note" class="small"></p>
 </section>
 <section class="details" aria-label="Scope and privacy">
-<article><h2>A small, focused trial</h2><p>This page creates one <strong>Data</strong> sheet with actual string cells and Text formatting. It cannot repair digits or characters already changed upstream.</p><p>It does not create a contract or risk receipt, select numeric columns, or compare returned files. Use the <a href="https://github.com/mozzie49/csv-handoff-kit#try-the-fictional-example">Python CLI</a> for that workflow.</p></article>
+<article><h2>A small, focused trial</h2><p>This page creates one <strong>Data</strong> sheet with string cells and Text formatting by default, or explicit numeric columns for calculation. It cannot repair digits or characters already changed upstream.</p><p>It does not create a contract or risk receipt or compare returned files. Use the <a href="https://github.com/mozzie49/csv-handoff-kit#try-the-fictional-example">Python CLI</a> for that workflow.</p></article>
 <article><h2>Limits are checked first</h2><p>UTF-8, with an optional initial BOM. Up to 10 MiB, 10,000 rows including the header, 256 columns, 250,000 cells, and 32,767 UTF-16 code units per field. Malformed CSV, ragged rows, blank lines, and unsupported control characters are rejected.</p><p>Generated XLSX: at most 10 MiB; each expanded XML part at most 20 MiB. A file within the input limits may still need splitting if its workbook exceeds those limits.</p></article>
 <article><h2>Your file stays in this tab</h2><p>The page loads its code from this host. Selected CSV bytes are processed in a local browser worker; there are no processing requests, analytics, CDNs, or persistent storage. Clear or close this tab when finished.</p><p>Browser extensions and the host serving this page remain part of your trust boundary. The download contains your source values. Keep it as private as your CSV.</p></article>
 </section>

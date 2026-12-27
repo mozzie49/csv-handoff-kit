@@ -1,6 +1,7 @@
 import {parse} from 'csv-parse/browser/esm/sync';
 import {zipSync, strToU8, deflateSync} from 'fflate';
 import {staticParts} from './xlsx-parts.js';
+import {explicitNumeric} from './decimal-guard.js';
 
 export const LIMITS=Object.freeze({bytes:10*1024*1024,rows:10000,columns:256,cells:250000,cellUnits:32767,part:20*1024*1024,total:40*1024*1024});
 export class InputError extends Error {}
@@ -47,11 +48,22 @@ export function xmlText(value){
  return value.replace(/_(?=x[0-9a-fA-F]{4}_)/g,'_x005F_').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\r/g,'&#13;');
 }
 function columnName(index){let name='';for(;index;index=Math.floor((index-1)/26))name=String.fromCharCode(65+(index-1)%26)+name;return name;}
-export function buildXlsx(rows){
+export function buildXlsx(rows,numericColumns=[]){
  requireInput(Array.isArray(rows)&&rows.length>0&&rows.length<=LIMITS.rows,'Invalid row count.');
  const width=rows[0].length;
  requireInput(width>0&&width<=LIMITS.columns&&rows.length*width<=LIMITS.cells,'Invalid column or cell count.');
  requireInput(rows[0].every(Boolean)&&new Set(rows[0]).size===width,'Header names must be nonempty and unique.');
+ requireInput(Array.isArray(numericColumns)&&numericColumns.every(c=>Number.isInteger(c)&&c>=0&&c<width)&&new Set(numericColumns).size===numericColumns.length,'Invalid numeric column selection. Choose columns again.');
+ const selected=new Set(numericColumns);
+ // Validate every selected nonempty field before building any output.
+ const numericValues=new Map();
+ for(let r=1;r<rows.length;r++){
+  requireInput(Array.isArray(rows[r])&&rows[r].length===width,'Every row must match the header width.');
+  for(const c of selected){
+   try{const value=explicitNumeric(rows[r][c]);if(value!==null)numericValues.set(r*width+c,value.length>128?Number(value).toExponential(14):value);}
+   catch{throw new InputError(`Row ${r+1}, column ${columnName(c+1)}: expected a plain decimal safe at 15 significant digits. Keep this column as text or fix the source.`);}
+  }
+ }
  const chunks=[];let byteCount=0;
  const append=part=>{byteCount+=strToU8(part).length;requireInput(byteCount<=LIMITS.part,'Generated worksheet exceeds 20 MiB. Split the source.');chunks.push(part);};
  append('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">');
@@ -64,7 +76,11 @@ export function buildXlsx(rows){
  append('</cols><sheetData>');
  rows.forEach((row,r)=>{
   append(`<row r="${r+1}">`);
-  row.forEach((value,c)=>append(`<c r="${columnName(c+1)}${r+1}" t="inlineStr" s="${r===0?3:1}"><is><t xml:space="preserve">${xmlText(value)}</t></is></c>`));
+  row.forEach((value,c)=>{
+   const numeric=numericValues.get(r*width+c),address=`${columnName(c+1)}${r+1}`;
+   if(numeric!==undefined)append(`<c r="${address}" t="n" s="2"><v>${numeric}</v></c>`);
+   else append(`<c r="${address}" t="inlineStr" s="${r===0?3:1}"><is><t xml:space="preserve">${xmlText(value)}</t></is></c>`);
+  });
   append('</row>');
  });
  append('</sheetData></worksheet>');
@@ -82,8 +98,12 @@ export function buildXlsx(rows){
  requireInput(output.length<=LIMITS.bytes,'Generated XLSX exceeds 10 MiB. Split the source.');
  return output;
 }
-export function convertCsv(bytes,delimiter=','){
+export function inspectCsv(bytes,delimiter=','){
  const rows=parseCsv(bytes,delimiter);
- const output=buildXlsx(rows);
+ return {headers:rows[0].map(value=>{const chars=Array.from(value);return chars.slice(0,100).join('')+(chars.length>100?'…':'');}),rowCount:rows.length};
+}
+export function convertCsv(bytes,delimiter=',',numericColumns=[]){
+ const rows=parseCsv(bytes,delimiter);
+ const output=buildXlsx(rows,numericColumns);
  return {output,rowCount:rows.length,columnCount:rows[0].length,preview:rows.slice(0,6).map(row=>row.slice(0,6).map(value=>Array.from(value).slice(0,100).join('')))};
 }

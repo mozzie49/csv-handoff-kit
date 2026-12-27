@@ -1,8 +1,8 @@
 # Browser all-text XLSX trial
 
-A focused, browser-only entry point for CSV Handoff Kit. Choose a UTF-8 CSV or click **Try a fictional sample**, then download an XLSX with one `Data` sheet. Every field is stored as an actual string with Text number format, including formula-looking strings. No leading apostrophe is added.
+A focused, browser-only entry point for CSV Handoff Kit. Choose a UTF-8 CSV or click **Try a fictional sample**, then download an XLSX with one `Data` sheet. By default every field is stored as an actual string with Text number format, including formula-looking strings. No leading apostrophe is added. Optional numeric selection is explicit and unchecked by default. Choose numeric columns only for values intended for arithmetic. The preview shows source strings, not spreadsheet-rendered numbers.
 
-The browser page does **not** implement the CLI's numeric-column choices, risk receipts, contracts, keyed matching, or return verification. The existing Python CLI is unchanged. This is not a promise that arbitrary spreadsheet applications preserve every value through future edits/saves, or a way to recover digits already lost upstream.
+The browser page does **not** implement the CLI's risk receipts, contracts, keyed matching, or return verification. The existing Python CLI is unchanged. This is not a promise that arbitrary spreadsheet applications preserve every value through future edits/saves, or a way to recover digits already lost upstream.
 
 [Open the live browser demo](https://mozzie49.github.io/csv-handoff-kit/) and click **Try a fictional sample**. No installation or account is needed.
 
@@ -31,15 +31,15 @@ Open the printed `http://127.0.0.1:4175` address. `dist/` is a static site; a ho
 - XML-disallowed controls and lone surrogates are rejected. Tab, CR, LF, and supplementary Unicode such as emoji are supported
 - Generated XLSX is capped at 10 MiB; XML parts at 20 MiB each / 40 MiB total. Extremely compressible parts use stored ZIP to avoid >1,000× expansion ratios. Inputs within their limits may still require splitting if expanded/output limits are exceeded
 
-OOXML escape-like literals use the CLI writer's overlapping-token escape rule. CR uses a character reference so XML newline normalization does not change it. All cells, including empty ones and headers, use `inlineStr`; there are no formula or hyperlink elements. Static package parts match the existing CLI writer.
+OOXML escape-like literals use the CLI writer's overlapping-token escape rule. CR uses a character reference so XML newline normalization does not change it. All unselected cells, empty cells and headers use `inlineStr`; nonempty explicitly selected decimals use native numeric cells with General format. Their source spelling (including trailing zeros) is not preserved; plain decimals are validated with the CLI-compatible 15-digit round-trip rule and long numeric XML values use an equivalent compact exponent. No inference or promises about subsequent arithmetic or display. There are no formula or hyperlink elements. Static package parts match the existing CLI writer.
 
 ## Privacy and lifecycle
 
 Input is read with the File API and transferred to a dedicated worker. Conversion uses no fetch/XHR/WebSocket calls, analytics, remote fonts, or runtime CDNs. The fictional sample is bundled. The page's meta CSP prohibits page connections and form submission; it does not extend to a URL-loaded worker. The preview server also sends a CSP response header for the worker. A production host that supports response headers should retain that header. The bundled worker itself contains no network calls. Processing is local; page/code requests still go to its host. A trusted host and browser (including extensions) are prerequisites.
 
-The page does not use persistent storage. Cancel, Clear, changing the separator, and selecting another file invalidate the current job and result. Superseded workers are terminated and object URLs are revoked. Downloads contain original values and should be treated as sensitive whenever the CSV is sensitive. No input is included in a URL or sent to GitHub.
+The page does not use persistent storage. Cancel, Clear, changing the separator, selecting another file, or changing the numeric columns invalidate the current job and result. File/separator changes also remove the selection; full-file validation is repeated on each conversion. Superseded workers are terminated and object URLs are revoked. Downloads contain source data and should be treated as sensitive whenever the CSV is sensitive. No input is included in a URL or sent to GitHub.
 
-Preview text is DOM text, not HTML; it shows at most 5 data rows, 6 columns, and 100 Unicode code points per cell. This truncation is display-only. The workbook contains full accepted values.
+Preview text is DOM text, not HTML; it shows at most 5 data rows, 6 columns, and 100 Unicode code points per cell. This truncation is display-only. The workbook contains complete accepted records. Unselected cells keep the original text; explicitly numeric cells represent numeric values rather than the original spelling.
 
 ## Tests
 

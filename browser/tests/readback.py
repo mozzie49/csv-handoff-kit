@@ -52,3 +52,22 @@ for name in ['fictional-sample','edge-values']:
                 assert (cell.value or '')==value,(name,r,c,repr(cell.value),repr(value))
     print(f'{name}: exact CLI readback, independent XML checks, and openpyxl ordinary-value/type checks passed')
 print('Not a Microsoft Excel or stable LibreOffice application test.')
+
+# Explicit numeric choices: independent project CLI and openpyxl, not spreadsheet-app testing.
+from decimal import Decimal
+data=(ROOT/'browser/.fixtures/explicit-numeric.xlsx').read_bytes()
+actual=cli.read_xlsx(data)
+assert [c['value'] for c in actual[0]]==['ID','Amount','Note']
+assert [r[0]['value'] for r in actual[1:]]==['0072','12345678901234567890','0001','0002']
+assert [r[0]['type'] for r in actual[1:]]==['text']*4
+assert [actual[i][1]['type'] for i in (1,2,4)]==['number']*3
+assert [Decimal(actual[i][1]['value']) for i in (1,2,4)]==[Decimal('12.5'),Decimal('-2.25'),Decimal('1e-130')]
+assert actual[3][1]['value']=='' and actual[3][1]['type']=='text'
+assert actual[1][2]['value']=='=1+1' and actual[1][2]['type']=='text'
+ws=openpyxl.load_workbook(io.BytesIO(data),data_only=False)['Data']
+assert ws['A2'].value=='0072' and ws['A3'].value=='12345678901234567890' and ws['C2'].data_type=='s'
+for key,val in [('B2',12.5),('B3',-2.25),('B5',1e-130)]:
+    assert ws[key].data_type=='n' and ws[key].value==val and ws[key].number_format=='General'
+assert ws['B4'].value in (None,'')
+assert all(c.hyperlink is None for row in ws for c in row)
+print('explicit-numeric: 15-cell mixed fixture, exact ID strings, literal formula, 3 native numbers, empty not zero')

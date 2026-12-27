@@ -115,3 +115,28 @@ test('pending file reads can be cancelled and superseded object URLs are revoked
  await page.locator('#clear').click();expect(await page.evaluate(()=>window.__urls.revoked)).toContain(secondUrl);
  await expect(page.locator('#result')).toBeHidden();
 });
+
+test('explicit numeric selection, reject beyond preview, reset with source and separator',async({page})=>{
+ await page.goto('/');
+ await upload(page,'mixed.csv','ID,Amount,Note\n0072,12.50,=1+1\n12345678901234567890,-2.25,NA\n0001,,x');
+ await page.locator('#inspect').click();
+ await expect(page.locator('#numeric-fields')).toBeVisible();
+ await expect(page.locator('#numeric-options input:checked')).toHaveCount(0);
+ await page.getByLabel('Column 2: Amount').check();
+ await page.locator('#convert').click();await expect(page.locator('#summary')).toContainText('1 explicitly numeric');
+ const pending=page.waitForEvent('download');await page.locator('#download').click();const download=await pending;
+ expect(download.suggestedFilename()).toBe('mixed-mixed-types.xlsx');
+ await download.saveAs('test-results/browser-mixed.xlsx');
+ const xml=strFromU8(unzipSync(new Uint8Array(await readFile(await download.path())))['xl/worksheets/sheet1.xml']);
+ expect(xml).toContain('<c r="B2" t="n" s="2"><v>12.5</v>');expect(xml).toContain('0072');expect(xml).not.toMatch(/<f(?:\s|>)/);
+ await page.getByLabel('Column 1: ID').check();await expect(page.locator('#result')).toBeHidden();
+ await page.locator('#convert').click();await expect(page.locator('#status')).toContainText('Row 2, column A');await expect(page.locator('#download')).not.toHaveAttribute('href');
+ await page.locator('#delimiter').selectOption(';');await expect(page.locator('#numeric-fields')).toBeHidden();
+ await page.locator('#delimiter').selectOption(',');await page.locator('#inspect').click();await expect(page.locator('#numeric-options input:checked')).toHaveCount(0);
+ await page.getByLabel('Column 2: Amount').check();
+ await upload(page,'bad.csv','ID,Amount\n'+'x,1\n'.repeat(6)+'x,SECRET_IDENTIFIER');
+ await expect(page.locator('#numeric-fields')).toBeHidden();
+ await page.locator('#inspect').click();await page.getByLabel('Column 2: Amount').check();
+ await page.locator('#convert').click();await expect(page.locator('#status')).toContainText('Row 8, column B');await expect(page.locator('#status')).not.toContainText('SECRET_IDENTIFIER');
+ await page.locator('#sample').click();await expect(page.locator('#result')).toBeVisible();await expect(page.locator('#summary')).toContainText('every cell stored as text');
+});
