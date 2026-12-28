@@ -687,8 +687,14 @@ def pack(source, output, delimiter, quotechar='"', numbers=(), keys=()):
     return {'rows': len(rows)-1, 'columns': len(cols), 'flagged_cells': len(risks), 'output': str(out)}
 
 
-def verify(contract_path, returned, output):
+def verify(contract_path, returned, output, expected_contract_sha256=None):
     contract_data = read_bytes(contract_path, MAX_UNPACKED)
+    if expected_contract_sha256 is not None:
+        require(isinstance(expected_contract_sha256, str) and
+                re.fullmatch(r'[0-9a-fA-F]{64}', expected_contract_sha256) is not None,
+                'Expected contract SHA-256 must be exactly 64 hexadecimal characters')
+        require(hashlib.sha256(contract_data).hexdigest() == expected_contract_sha256.lower(),
+                'Contract SHA-256 does not match the independently supplied expected digest; no comparison performed')
     c = load_contract(contract_path, contract_data)
     path = Path(returned)
     data = read_bytes(path)
@@ -759,6 +765,7 @@ def main(argv=None):
     verify_p = commands.add_parser('verify', help='Compare a returned literal-values CSV/XLSX to the original contract')
     verify_p.add_argument('returned', type=Path)
     verify_p.add_argument('--contract', required=True, type=Path)
+    verify_p.add_argument('--expected-contract-sha256', help='Optional independently trusted SHA-256 of the exact baseline contract bytes (not a signature or proof of identity/currentness)')
     verify_p.add_argument('--output-dir', required=True, type=Path)
     args = p.parse_args(argv)
     try:
@@ -766,7 +773,7 @@ def main(argv=None):
             result = pack(args.source, args.output_dir, args.delimiter, args.quotechar, args.number, args.key)
             print(json.dumps(result, ensure_ascii=False, sort_keys=True))
             return 0
-        report = verify(args.contract, args.returned, args.output_dir)
+        report = verify(args.contract, args.returned, args.output_dir, args.expected_contract_sha256)
         result = {'status': report['status'], 'observations': len(report['differences'])}
         if 'row_movements' in report: result['row_movements'] = len(report['row_movements'])
         print(json.dumps(result, sort_keys=True))

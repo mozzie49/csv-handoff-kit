@@ -61,6 +61,33 @@ it is neither zero nor a contract violation. Whitespace-only text is not empty.
 
 **Returned formulas are rejected**, including ordinary added `SUM` formulas and formulas with cached results. Return a separate literal-values-only copy. Macros, external relationships, embeddings, defined names, merged cells, and unsupported package parts are also rejected. This is deliberately narrower than a general spreadsheet reader.
 
+## Pin the exact baseline contract (optional)
+
+When a handoff spans several jobs or revisions, record the SHA-256 of the
+original, trusted `contract.json` when you prepare it. Keep that digest in a
+separately trusted job record, not just alongside the incoming files. For example:
+
+```sh
+python -c "from hashlib import sha256; from pathlib import Path; print(sha256(Path('handoff/contract.json').read_bytes()).hexdigest())"
+```
+
+At return time, pass that exact 64-character hexadecimal digest (replace
+`EXPECTED_SHA256` with the recorded value):
+
+```sh
+python scripts/csv_handoff.py verify returned.xlsx \
+  --contract handoff/contract.json --expected-contract-sha256 EXPECTED_SHA256 \
+  --output-dir check
+```
+
+A mismatch or invalid digest stops verification with exit 2 before reading the
+returned file or writing a comparison. Even harmless reformatting of the JSON
+changes its digest. Omitting the option preserves the existing comparison
+behavior. Do not compute the expected digest from the incoming contract itself:
+that would not detect a wrong baseline. A matching digest proves only that the
+contract bytes match the independently recorded bytes; it does not prove the
+issuer, record identity, approval, or whether a newer version exists.
+
 ## Match returned rows after sorting (optional)
 
 Select the text key column(s) **before the handoff**. No identifier is guessed. Repeat `--key` for an ordered composite key:
