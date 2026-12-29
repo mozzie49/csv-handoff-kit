@@ -1,5 +1,18 @@
 # csv-handoff-kit
 
+**The spreadsheet opened. The identifier changed.**
+
+From the bundled fictional return example:
+
+| Original | Returned | What the audit found |
+|---|---|---|
+| `00123` | `123` | B2: text changed |
+| `12.50` | `12.5` | G2: same number, different spelling |
+
+**Before sharing:** [Try the separate browser sample](https://mozzie49.github.io/csv-handoff-kit/) — click **Try a fictional sample** to download an XLSX where `00123` stays text. Browser conversion only; it does not audit returns.
+
+**After receiving an edited file:** [Run the returned-file example](#check-a-returned-file) with Python and the repository files. The local audit reports changes against the original contract; it never merges updates or writes them back to your source.
+
 **A column contract before the handoff. A cell-level diff when it comes back.**
 
 A small local experiment for sharing a CSV as an XLSX without guessing which identifiers are numbers. All columns default to literal text; only explicitly named columns become numeric. Keep the baseline contract, then check the returned CSV or XLSX in fixed row order, or explicitly opt into exact unique-key matching when rows may be sorted.
