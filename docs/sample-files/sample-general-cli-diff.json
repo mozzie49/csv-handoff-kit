@@ -1,0 +1,114 @@
+{
+  "comparison": "exact unique text-key tuples; exact text; decimal numeric values; XLSX storage types",
+  "content_status": "differences",
+  "contract_sha256": "746903dbeec1241b0b02507569b6acf4222ceed79eda9eecd14c6c55287072fd",
+  "differences": [
+    {
+      "actual": "123",
+      "baseline_cell": "B2",
+      "baseline_row": 2,
+      "cell": "B2",
+      "column": "product_id",
+      "expected": "00123",
+      "kind": "text_change",
+      "returned_row": 2
+    },
+    {
+      "actual": "12.5",
+      "baseline_cell": "C2",
+      "baseline_row": 2,
+      "cell": "C2",
+      "column": "amount",
+      "expected": "12.50",
+      "kind": "text_change",
+      "returned_row": 2
+    },
+    {
+      "actual": "0",
+      "baseline_cell": "C3",
+      "baseline_row": 3,
+      "cell": "C3",
+      "column": "amount",
+      "expected": "0.00",
+      "kind": "text_change",
+      "returned_row": 3
+    },
+    {
+      "actual": "7",
+      "baseline_cell": "B4",
+      "baseline_row": 4,
+      "cell": "B4",
+      "column": "product_id",
+      "expected": "00007",
+      "kind": "text_change",
+      "returned_row": 4
+    },
+    {
+      "actual": "-2",
+      "baseline_cell": "C4",
+      "baseline_row": 4,
+      "cell": "C4",
+      "column": "amount",
+      "expected": "-2.00",
+      "kind": "text_change",
+      "returned_row": 4
+    }
+  ],
+  "key_columns": [
+    "record_key"
+  ],
+  "notes": [
+    "Differences may be intentional edits; this report does not infer corruption.",
+    "Keys are exact ordered text tuples. No trimming, case folding, Unicode normalization, or fuzzy matching.",
+    "Modified keys are removed and added records; intent is not inferred.",
+    "Movement means a matched record has a different worksheet row number, including shifts caused by insertions/deletions.",
+    "Changed counts matched records with any cell observation; type_changed and representation_changed are overlapping subsets. Movement is separate.",
+    "No formula evaluation, formatting comparison, identity verification, or recovery of lost data.",
+    "This report includes baseline and returned values and keys; treat it as sensitive when the sources are sensitive."
+  ],
+  "record_changes": [
+    {
+      "baseline_row": 2,
+      "key": [
+        "r-001"
+      ],
+      "kinds": [
+        "text_change"
+      ],
+      "returned_row": 2
+    },
+    {
+      "baseline_row": 3,
+      "key": [
+        "r-002"
+      ],
+      "kinds": [
+        "text_change"
+      ],
+      "returned_row": 3
+    },
+    {
+      "baseline_row": 4,
+      "key": [
+        "r-003"
+      ],
+      "kinds": [
+        "text_change"
+      ],
+      "returned_row": 4
+    }
+  ],
+  "record_summary": {
+    "added": 0,
+    "changed": 3,
+    "moved": 0,
+    "removed": 0,
+    "representation_changed": 0,
+    "type_changed": 0,
+    "unchanged": 0
+  },
+  "returned_sha256": "f681501d077521cd159647da735574cb681b1e0f39ddab3d3abfd8e6d71ef356",
+  "row_movements": [],
+  "schema": "csv-handoff-diff/v2",
+  "status": "differences"
+}

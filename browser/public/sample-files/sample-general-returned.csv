@@ -1,0 +1,4 @@
+record_key,product_id,amount,note
+r-001,123,12.5,  padded  
+r-002,9007199254740993,0,普通文本
+r-003,7,-2,control
