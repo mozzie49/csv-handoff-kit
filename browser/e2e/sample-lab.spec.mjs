@@ -8,10 +8,13 @@ for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
     const external=[],errors=[];
     page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith('http://127.0.0.1:4175/'))external.push(r.url());});
     page.on('pageerror',e=>errors.push(e.message));
+    page.on('console',m=>{if(m.type()==='error'&&/Content Security Policy/i.test(m.text()))errors.push(m.text());});
     await page.goto('/sample-lab.html');
     const evidence=JSON.parse(await page.locator('#sample-data').textContent());
     await expect(page.locator('#status')).toContainText('5 exact text differences');
     await expect(page.locator('td.changed')).toHaveCount(5);
+    expect(await page.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor)).toBe('rgb(246, 248, 246)');
+    await expect(page.locator('td.changed .old').first()).toHaveText('00123');
     await expect(page.locator('#general')).toHaveAttribute('aria-pressed','true');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     for(const mode of ['general','text','general']){
