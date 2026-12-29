@@ -1,0 +1,32 @@
+{
+  "comparison": "exact unique text-key tuples; exact text; decimal numeric values; XLSX storage types",
+  "content_status": "unchanged",
+  "contract_sha256": "746903dbeec1241b0b02507569b6acf4222ceed79eda9eecd14c6c55287072fd",
+  "differences": [],
+  "key_columns": [
+    "record_key"
+  ],
+  "notes": [
+    "Differences may be intentional edits; this report does not infer corruption.",
+    "Keys are exact ordered text tuples. No trimming, case folding, Unicode normalization, or fuzzy matching.",
+    "Modified keys are removed and added records; intent is not inferred.",
+    "Movement means a matched record has a different worksheet row number, including shifts caused by insertions/deletions.",
+    "Changed counts matched records with any cell observation; type_changed and representation_changed are overlapping subsets. Movement is separate.",
+    "No formula evaluation, formatting comparison, identity verification, or recovery of lost data.",
+    "This report includes baseline and returned values and keys; treat it as sensitive when the sources are sensitive."
+  ],
+  "record_changes": [],
+  "record_summary": {
+    "added": 0,
+    "changed": 0,
+    "moved": 0,
+    "removed": 0,
+    "representation_changed": 0,
+    "type_changed": 0,
+    "unchanged": 3
+  },
+  "returned_sha256": "050c253fe7a69608826ede6283be49a80c9edf37ea69863449e2f2b050fc0bde",
+  "row_movements": [],
+  "schema": "csv-handoff-diff/v2",
+  "status": "unchanged"
+}

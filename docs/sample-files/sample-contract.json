@@ -1,0 +1,52 @@
+{
+  "columns": [
+    {
+      "name": "record_key",
+      "type": "text"
+    },
+    {
+      "name": "product_id",
+      "type": "text"
+    },
+    {
+      "name": "amount",
+      "type": "text"
+    },
+    {
+      "name": "note",
+      "type": "text"
+    }
+  ],
+  "dialect": {
+    "delimiter": ",",
+    "quotechar": "\""
+  },
+  "key_columns": [
+    "record_key"
+  ],
+  "row_order": "keyed",
+  "rows": [
+    [
+      "r-001",
+      "00123",
+      "12.50",
+      "  padded  "
+    ],
+    [
+      "r-002",
+      "9007199254740993",
+      "0.00",
+      "普通文本"
+    ],
+    [
+      "r-003",
+      "00007",
+      "-2.00",
+      "control"
+    ]
+  ],
+  "schema": "csv-handoff/v2",
+  "source_sha256": "d9a7ef2e7aee624a6f07edb81b66dacef1d6b7a7f79ae2c7f527d5f451437de7",
+  "tool_version": "0.2.1",
+  "xlsx_sha256": "2552094eeed97a3c6700a0ecd663b9efe712d76fa9a11dba60bb8dc01df602ff"
+}

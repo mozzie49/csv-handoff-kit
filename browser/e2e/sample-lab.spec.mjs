@@ -95,3 +95,20 @@ test('all six fixed sample assets served with exact bytes',async({request,page})
     expect(sha(await response.body())).toBe(evidence.downloads[key].sha256);
   }
 });
+
+test('packer and sample-lab navigation, deployed mirrors equal',async({page})=>{
+  const mirrored=['index.html','sample-lab.html','sample-lab.css','sample-lab.js','sample-files/sample-evidence.zip',...samples.map(s=>'sample-files/'+s[3])];
+  for(const rel of mirrored){
+    const publicBytes=await readFile(new URL('../public/'+rel,import.meta.url));
+    const docsBytes=await readFile(new URL('../../docs/'+rel,import.meta.url));
+    expect(docsBytes.equals(publicBytes),rel).toBe(true);
+  }
+  const readme=await readFile(new URL('../../README.md',import.meta.url),'utf-8');
+  expect(readme).toContain('https://mozzie49.github.io/csv-handoff-kit/sample-lab.html');
+  await page.goto('/');
+  await page.locator('#sample-return-lab').click();
+  await expect(page).toHaveURL(/\/sample-lab\.html$/);
+  await expect(page.locator('#status')).toContainText('5 exact text differences');
+  await page.locator('#back-to-packer').click();
+  await expect(page.locator('h1')).toHaveText('CSV in. Text cells out.');
+});

@@ -11,7 +11,7 @@ From the bundled fictional return example:
 
 **Before sharing:** [Try the separate browser sample](https://mozzie49.github.io/csv-handoff-kit/) — click **Try a fictional sample** to download an XLSX where `00123` stays text. Browser conversion only; it does not audit returns.
 
-**After receiving an edited file:** [Run the returned-file example](#check-a-returned-file) with Python and the repository files. The local audit reports changes against the original contract; it never merges updates or writes them back to your source.
+**After receiving an edited file:** [See five exact changes in a real returned-file sample](https://mozzie49.github.io/csv-handoff-kit/sample-lab.html) and switch to a Text-format control with zero differences. This is a replay of a recorded experiment with invented records, not an auditor for your own files. [Run the returned-file example](#check-a-returned-file) with Python and the repository files for a new audit. The local audit reports changes against the original contract; it never merges updates or writes them back to your source.
 
 **A column contract before the handoff. A cell-level diff when it comes back.**
 

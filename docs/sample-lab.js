@@ -1,0 +1,8 @@
+'use strict';
+const evidence=JSON.parse(document.getElementById('sample-data').textContent);
+const $=id=>document.getElementById(id);
+let mode='general';
+function element(tag,txt){const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;return n}
+function setDownload(id,filename){const link=$(id);link.href='sample-files/'+filename;link.download=filename}
+function render(next){mode=next;setDownload('return-download','sample-'+mode+'-returned.csv');setDownload('receipt','sample-'+mode+'-cli-diff.json');let d=evidence[mode], diff=new Map(d.report.differences.map(v=>[v.cell,v]));for(let name of ['general','text'])$(name).setAttribute('aria-pressed',String(name===mode));$('badge').className='badge'+(diff.size?' warn':'');$('badge').textContent='CLI exit '+d.exit;$('status').textContent=diff.size?diff.size+' exact text differences · 3 matched records':'0 differences · all 3 records match';$('head').replaceChildren();let tr=element('tr');evidence.source[0].forEach(t=>tr.append(element('th',t)));$('head').append(tr);$('rows').replaceChildren();$('command').textContent='python scripts/csv_handoff.py verify --contract sample-contract.json --output-dir sample-'+mode+'-check sample-'+mode+'-returned.csv';d.rows.slice(1).forEach((r,i)=>{let tr=element('tr');r.forEach((value,j)=>{let cell=String.fromCharCode(65+j)+(i+2),td=element('td'),change=diff.get(cell);if(change){td.className='changed';let old=element('code',change.expected);old.className='old';td.append(old);td.title=cell+' · exact text difference';}td.append(element('code',value));tr.append(td)});$('rows').append(tr)})}
+$('general').onclick=()=>render('general');$('text').onclick=()=>render('text');render(mode)
