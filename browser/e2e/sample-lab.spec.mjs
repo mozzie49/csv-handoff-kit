@@ -25,13 +25,14 @@ for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
       const visible=await page.locator('tbody tr').evaluateAll(rows=>rows.map(r=>[...r.querySelectorAll('td')].map(td=>td.querySelector('code:last-child').textContent)));
       expect(visible).toEqual(evidence[mode].rows.slice(1));
       await expect(page.locator('#command')).toContainText('sample-'+mode+'-returned.csv');
+      await expect(page.locator('#return-download')).toHaveAttribute('href','sample-files/sample-'+mode+'-returned.csv');
       for(const [button,key,filename] of [
         ['source-download','source','sample-source.csv'],
         ['return-download',mode,'sample-'+mode+'-returned.csv'],
         ['contract','contract','sample-contract.json'],
         ['receipt',mode+'Report','sample-'+mode+'-cli-diff.json'],
       ]){
-        const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#'+button).click()]);
+        const [download]=await test.step(mode+' · '+filename,async()=>Promise.all([page.waitForEvent('download',{timeout:8000}),page.locator('#'+button).click()]));
         expect(download.suggestedFilename()).toBe(filename);
         const bytes=await readFile(await download.path());
         expect(bytes.equals(Buffer.from(evidence.downloads[key].base64,'base64'))).toBe(true);
