@@ -319,6 +319,32 @@ class HandoffTests(unittest.TestCase):
         changed = change_zip(xlsx, {'xl/worksheets/sheet1.xml': lambda b: b.replace(b'<c r="A2" t="inlineStr" s="1"><is><t xml:space="preserve"></t></is></c>', b'')})
         self.assertEqual(h.read_xlsx(changed)[1][0], {'value':'','type':'blank'})
 
+    @unittest.skipUnless(importlib.util.find_spec('openpyxl'), 'Optional openpyxl not installed')
+    def test_openpyxl_resave_with_empty_fields(self):
+        import openpyxl
+        self.source.write_bytes(csv_bytes([['ID', 'Note', 'Amount'], ['00123', '', ''],
+                                           ['00456', ' ', '7']]))
+        for keyed in (False, True):
+            with self.subTest(keyed=keyed):
+                out = self.root / f'empty-{keyed}'
+                h.pack(self.source, out, ',', numbers=['Amount'], keys=['ID'] if keyed else [])
+                returned = out / 'returned.xlsx'
+                workbook = openpyxl.load_workbook(out / 'handoff.xlsx')
+                try:
+                    workbook.save(returned)
+                finally:
+                    workbook.close()
+                report = h.verify(out / 'contract.json', returned, out / 'check')
+                self.assertEqual(report['status'], 'unchanged')
+
+    def test_inline_cell_without_container_must_be_empty(self):
+        original = b'<is><t xml:space="preserve">00123</t></is>'
+        for content in (b'<v/>', b'<v>00123</v>', b'00123'):
+            with self.subTest(content=content), self.assertRaises(h.HandoffError):
+                self.verify(change_zip(self.xlsx, {
+                    'xl/worksheets/sheet1.xml': lambda b: b.replace(original, content)
+                }))
+
     def test_contract_dialect_type_rejected_cleanly(self):
         c = json.loads(self.contract.read_text())
         c['dialect']['delimiter'] = None

@@ -395,9 +395,13 @@ def read_xlsx(data):
                 require(len(vs) <= 1, 'Duplicate XLSX cell values')
                 raw = vs[0].text or '' if vs else ''
                 if typ == 'inlineStr':
-                    require(len(inline) == 1 and not vs, 'Invalid XLSX inline-string cell')
-                    value = string_text(c.find(f'{{{NS}}}is'))
-                    kind = 'text'
+                    require(not vs, 'Invalid XLSX inline-string cell')
+                    if inline:
+                        value, kind = string_text(inline[0]), 'text'
+                    else:
+                        # openpyxl saves an empty string as a cell with no <is>.
+                        require(not (c.text or '').strip(' \t\r\n'), 'Invalid XLSX inline-string cell')
+                        value, kind = '', 'blank'
                 elif typ == 's':
                     require(raw.isascii() and raw.isdigit() and len(raw) <= 8 and int(raw) < len(shared), 'Invalid shared-string index')
                     value, kind = shared[int(raw)], 'text'

@@ -64,6 +64,7 @@ class ClearedNumericTests(unittest.TestCase):
             b'<c r="B2" s="2"/>',
             b'<c r="B2" t="n" s="2"><v/></c>',
             b'<c r="B2" t="inlineStr" s="2"><is><t/></is></c>',
+            b'<c r="B2" t="inlineStr" s="2"/>',
         ]
         for keyed in (False, True):
             for blank in replacements:
