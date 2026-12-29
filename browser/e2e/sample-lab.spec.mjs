@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
+import {unzipSync} from 'fflate';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
   test(`sample-only evidence lab, ${viewport.width}px`,async({page})=>{
@@ -26,21 +27,8 @@ for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
       expect(visible).toEqual(evidence[mode].rows.slice(1));
       await expect(page.locator('#command')).toContainText('sample-'+mode+'-returned.csv');
       await expect(page.locator('#return-download')).toHaveAttribute('href','sample-files/sample-'+mode+'-returned.csv');
-      for(const [button,key,filename] of [
-        ['source-download','source','sample-source.csv'],
-        ['return-download',mode,'sample-'+mode+'-returned.csv'],
-        ['contract','contract','sample-contract.json'],
-        ['receipt',mode+'Report','sample-'+mode+'-cli-diff.json'],
-      ]){
-        const [download]=await test.step(mode+' · '+filename,async()=>Promise.all([page.waitForEvent('download',{timeout:8000}),page.locator('#'+button).click()]));
-        expect(download.suggestedFilename()).toBe(filename);
-        const bytes=await readFile(await download.path());
-        expect(bytes.equals(Buffer.from(evidence.downloads[key].base64,'base64'))).toBe(true);
-        expect(sha(bytes)).toBe(evidence.downloads[key].sha256);
-        if(button==='return-download')expect(sha(bytes)).toBe(evidence[mode].report.returned_sha256);
-        if(button==='contract')expect(sha(bytes)).toBe(evidence[mode].report.contract_sha256);
-        if(button==='receipt')expect(JSON.parse(bytes)).toEqual(evidence[mode].report);
-      }
+      await expect(page.locator('#receipt')).toHaveAttribute('href','sample-files/sample-'+mode+'-cli-diff.json');
+
     }
     if(viewport.width===390){
       const usable=await page.locator('.scroll').evaluate(e=>{e.scrollLeft=e.scrollWidth;return e.scrollWidth===e.clientWidth||e.scrollLeft>0;});
@@ -50,3 +38,60 @@ for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
     expect(errors).toEqual([]);
   });
 }
+
+const samples=[
+ ['general','source-download','source','sample-source.csv'],
+ ['general','contract','contract','sample-contract.json'],
+ ['general','return-download','general','sample-general-returned.csv'],
+ ['general','receipt','generalReport','sample-general-cli-diff.json'],
+ ['text','return-download','text','sample-text-returned.csv'],
+ ['text','receipt','textReport','sample-text-cli-diff.json'],
+];
+// Each test has a new browser context with one user-initiated download,
+// rather than a rapid sequence of automatic downloads in the same tab.
+for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
+  for(const [mode,button,key,filename] of samples){
+    test(`first-click download ${filename}, ${viewport.width}px`,async({page})=>{
+      await page.setViewportSize(viewport);
+      await page.goto('/sample-lab.html');
+      const evidence=JSON.parse(await page.locator('#sample-data').textContent());
+      if(mode==='text')await page.locator('#text').click();
+      const link=page.locator('#'+button);
+      await expect(link).toHaveAttribute('href','sample-files/'+filename);
+      const [download]=await Promise.all([page.waitForEvent('download',{timeout:8000}),link.click()]);
+      expect(download.suggestedFilename()).toBe(filename);
+      const bytes=await readFile(await download.path());
+      expect(bytes.equals(Buffer.from(evidence.downloads[key].base64,'base64'))).toBe(true);
+      expect(sha(bytes)).toBe(evidence.downloads[key].sha256);
+      if(button==='return-download')expect(sha(bytes)).toBe(evidence[mode].report.returned_sha256);
+      if(button==='contract')expect(sha(bytes)).toBe(evidence[mode].report.contract_sha256);
+      if(button==='receipt')expect(JSON.parse(bytes)).toEqual(evidence[mode].report);
+    });
+  }
+  test(`download complete evidence bundle, ${viewport.width}px`,async({page})=>{
+    await page.setViewportSize(viewport);
+    await page.goto('/sample-lab.html');
+    const evidence=JSON.parse(await page.locator('#sample-data').textContent());
+    const link=page.locator('#bundle');
+    await expect(link).toHaveAttribute('href','sample-files/sample-evidence.zip');
+    const [download]=await Promise.all([page.waitForEvent('download',{timeout:8000}),link.click()]);
+    expect(download.suggestedFilename()).toBe('sample-evidence.zip');
+    const bytes=await readFile(await download.path());
+    expect(sha(bytes)).toBe('6c454bb55a1d53d56536c677522d0ab564ab77b710fbd8884e3da0f76464dc62');
+    const entries=unzipSync(new Uint8Array(bytes));
+    expect(Object.keys(entries).sort()).toEqual(samples.map(s=>s[3]).sort());
+    for(const [, ,key,filename] of samples){
+      expect(Buffer.from(entries[filename]).equals(Buffer.from(evidence.downloads[key].base64,'base64'))).toBe(true);
+      expect(sha(entries[filename])).toBe(evidence.downloads[key].sha256);
+    }
+  });
+}
+test('all six fixed sample assets served with exact bytes',async({request,page})=>{
+  await page.goto('/sample-lab.html');
+  const evidence=JSON.parse(await page.locator('#sample-data').textContent());
+  for(const [, ,key,filename] of samples){
+    const response=await request.get('/sample-files/'+filename);
+    expect(response.ok()).toBe(true);
+    expect(sha(await response.body())).toBe(evidence.downloads[key].sha256);
+  }
+});
