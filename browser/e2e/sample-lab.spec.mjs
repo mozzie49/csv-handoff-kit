@@ -1,0 +1,48 @@
+import {test,expect} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+const sha=b=>createHash('sha256').update(b).digest('hex');
+for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
+  test(`sample-only evidence lab, ${viewport.width}px`,async({page})=>{
+    await page.setViewportSize(viewport);
+    const external=[],errors=[];
+    page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith('http://127.0.0.1:4175/'))external.push(r.url());});
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.goto('/sample-lab.html');
+    const evidence=JSON.parse(await page.locator('#sample-data').textContent());
+    await expect(page.locator('#status')).toContainText('5 exact text differences');
+    await expect(page.locator('td.changed')).toHaveCount(5);
+    await expect(page.locator('#general')).toHaveAttribute('aria-pressed','true');
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    for(const mode of ['general','text','general']){
+      await page.locator('#'+mode).focus();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#'+mode)).toHaveAttribute('aria-pressed','true');
+      await expect(page.locator('td.changed')).toHaveCount(mode==='general'?5:0);
+      const visible=await page.locator('tbody tr').evaluateAll(rows=>rows.map(r=>[...r.querySelectorAll('td')].map(td=>td.querySelector('code:last-child').textContent)));
+      expect(visible).toEqual(evidence[mode].rows.slice(1));
+      await expect(page.locator('#command')).toContainText('sample-'+mode+'-returned.csv');
+      for(const [button,key,filename] of [
+        ['source-download','source','sample-source.csv'],
+        ['return-download',mode,'sample-'+mode+'-returned.csv'],
+        ['contract','contract','sample-contract.json'],
+        ['receipt',mode+'Report','sample-'+mode+'-cli-diff.json'],
+      ]){
+        const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#'+button).click()]);
+        expect(download.suggestedFilename()).toBe(filename);
+        const bytes=await readFile(await download.path());
+        expect(bytes.equals(Buffer.from(evidence.downloads[key].base64,'base64'))).toBe(true);
+        expect(sha(bytes)).toBe(evidence.downloads[key].sha256);
+        if(button==='return-download')expect(sha(bytes)).toBe(evidence[mode].report.returned_sha256);
+        if(button==='contract')expect(sha(bytes)).toBe(evidence[mode].report.contract_sha256);
+        if(button==='receipt')expect(JSON.parse(bytes)).toEqual(evidence[mode].report);
+      }
+    }
+    if(viewport.width===390){
+      const usable=await page.locator('.scroll').evaluate(e=>{e.scrollLeft=e.scrollWidth;return e.scrollWidth===e.clientWidth||e.scrollLeft>0;});
+      expect(usable).toBe(true);
+    }
+    expect(external).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}
