@@ -1,5 +1,29 @@
 # Validation record
 
+## Published Calc-export fixtures: independent decoded-value check (2026-12-29)
+
+This is a separate audit of **existing, publicly available export files**, not a newly executed LibreOffice import/export or certification. [ImportProof](https://github.com/KaiserIIII/importproof) (MIT) publishes fictional source/return fixtures and reports that LibreOffice Calc 26.2.5.2 produced the return files. We fetched the original CSV bytes, checked their Git blob SHA-1 values, and used the unchanged `csv_handoff.py` from [commit `91a0392`](https://github.com/mozzie49/csv-handoff-kit/commit/91a0392c9ed2e8dd7fb05b070d41ef97087d0127). No third-party implementation was run or bundled. Our own fresh LibreOfficeDev invocation timed out without exporting a file.
+
+| Input | Public file | SHA-256 |
+|---|---|---|
+| Risk source | [risk-source.csv](https://github.com/KaiserIIII/importproof/blob/main/examples/real-calc/risk-source.csv) | `2fcec9a8ebfc1a3aa6d85f0eb2bec9f79219ab4e08b03cb45f1f600e519c2d8c` |
+| Risk return | [risk-default/export.csv](https://github.com/KaiserIIII/importproof/blob/main/examples/real-calc/risk-default/export.csv) | `c69fd22a5d44af03ed3b55d3f57ea183e2d382e80c934678175881113eb16d83` |
+| Control source | [control-source.csv](https://github.com/KaiserIIII/importproof/blob/main/examples/real-calc/control-source.csv) | `1eeccdbb3c7d76685b3f64c583422a2086e4e0c920f68875e7790acaf5148ae1` |
+| Control return | [control-default/export.csv](https://github.com/KaiserIIII/importproof/blob/main/examples/real-calc/control-default/export.csv) | `af2b3d823902fa2101c83e7ae10d554701287429ff21b9a2b5bab999e27d9fe6` |
+
+Pack both sources separately using comma, explicit unique text key `row_id`, and default all-text columns. Retain the generated contract's SHA-256 independently of the returned file. For example, after downloading the public fixtures to the named paths in a fresh local directory and checking their hashes:
+
+```sh
+python scripts/csv_handoff.py pack risk-source.csv --delimiter ',' --key row_id --output-dir risk-pack
+sha256sum risk-pack/contract.json
+# Replace TRUSTED_HASH with the independently retained digest from the source pack.
+python scripts/csv_handoff.py verify risk-default-export.csv --contract risk-pack/contract.json --expected-contract-sha256 TRUSTED_HASH --output-dir risk-report
+```
+
+The risk pair (three records, ten columns) returned exit **1**, nine changed decoded values across three matched records and no added, removed or moved records. Each of the nine observed values and cell coordinates matched a separate Python standard-library CSV oracle. The changes affected leading-zero strings, long identifier strings and scientific-notation-looking text; original text keys remained exact. The control pair (two records, three columns) returned exit **0** and zero decoded-value changes, matching the same oracle.
+
+Both sources had a UTF-8 BOM and both returns did not. This verifier compares decoded field values, not file bytes, CSV quoting syntax, or whether an empty field was quoted. Therefore an unchanged result here does **not** establish byte equivalence; ImportProof's stricter empty-representation mode covers a different comparison contract. This check does not establish stable Calc or Excel runtime compatibility, XLSX return compatibility for these fixtures, or business-record correctness. It is not a customer trial. The fixture author deserves credit for the original exports.
+
 ## v0.2.1 release-candidate validation, 2026-10-15
 
 This records local validation of a candidate based on reviewed [PR #2](https://github.com/mozzie49/csv-handoff-kit/pull/2), head `3ea450e6988dc0a6cc41ae743c12b0619565497c`. It is not a publication, release, certification, or customer trial. The only runtime change beyond that reviewed fix is the reported tool version, now `0.2.1`. Contract/report schemas and matching defaults are unchanged.
