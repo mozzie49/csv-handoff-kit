@@ -27,6 +27,8 @@ Python 3.10+ · standard library only · MIT · no account, network calls, telem
 
 For calculation-ready amounts, click **Choose numeric columns** and select only the columns intended to be numbers. All other columns remain text; selected decimals are fully validated, and numeric formatting such as trailing zeros is not retained. This focused trial does not create contracts or risk receipts or compare returned files. See the [supported subset, limits, and validation](browser/README.md). The Python workflow below is unchanged.
 
+**Public-data check:** [318 leading-zero county identifiers](docs/census-geoid-case.md) from the actual U.S. Census Bureau 2026 Gazetteer, plus a controlled integer-coercion test showing why a unique key is not always a stable identity.
+
 ## Try the fictional example
 
 From this repository, choose output directories that do not already contain output files:
